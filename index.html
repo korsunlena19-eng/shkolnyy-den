@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#FFF6E6">
-  <meta name="description" content="Школьный день — интерактивная игра: проживи один день в школе учеником, учителем или директором. Выбирай решения, проходи мини-игры, получай звёзды и достижения. Играется в браузере на компьютере и телефоне.">
+  <meta name="description" content="Школьный день — интерактивная игра: выбери класс, типаж героя и проживи один день в школе учеником, учителем или директором. Выбирай решения, проходи мини-игры, получай звёзды и достижения. Играется в браузере на компьютере и телефоне.">
   <meta property="og:title" content="Школьный день — проживи один день в школе">
-  <meta property="og:description" content="Ученик, учитель или директор — выбери роль и проживи школьный день. Мини-игры, достижения и три показателя, от которых зависит оценка дня.">
+  <meta property="og:description" content="Выбери класс и типаж героя, роль — ученик, учитель или директор — и проживи школьный день. Мини-игры, достижения и три показателя, от которых зависит оценка дня.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://korsunlena19-eng.github.io/shkolnyy-den/">
   <meta property="og:image" content="https://korsunlena19-eng.github.io/shkolnyy-den/assets/cover.png">
@@ -34,13 +34,14 @@
         <div class="hero-copy">
           <span class="kicker">✨ один день из жизни школы</span>
           <h1 id="menu-title">Школьный <span class="hl">день</span></h1>
-          <p class="lead">Проживи день в школе за ученика, учителя или директора. Выбирай, как поступить, проходи мини-игры — и узнай, каким получится твой день.</p>
+          <p class="lead">Выбери класс и типаж героя, а потом проживи день в школе за ученика, учителя или директора. Решай, как поступить, проходи мини-игры — и узнай, каким получится твой день.</p>
           <div class="hero-actions">
             <a class="btn btn-primary btn-big" href="#roles">Выбрать роль <span aria-hidden="true">↓</span></a>
             <button class="btn btn-ghost btn-big" id="btn-howto" type="button">Как играть</button>
           </div>
           <ul class="hero-facts" aria-label="Что есть в игре">
             <li><span aria-hidden="true">🎭</span> 3 роли</li>
+            <li><span aria-hidden="true">🏫</span> классы 5–11</li>
             <li><span aria-hidden="true">📅</span> 9 событий за день</li>
             <li><span aria-hidden="true">🎮</span> мини-игры</li>
             <li><span aria-hidden="true">🏆</span> достижения</li>
@@ -65,7 +66,7 @@
           <div class="step">
             <span class="step-emoji" aria-hidden="true">🤔</span>
             <h3>Выбирай</h3>
-            <p>В каждом событии — три варианта. Решения меняют настроение, оценки, порядок, бюджет и другие показатели.</p>
+            <p>Сначала выбери класс и типаж героя, а затем — вариант в каждом из девяти событий. Решения меняют настроение, оценки, порядок, бюджет и другие показатели.</p>
           </div>
           <div class="step">
             <span class="step-emoji" aria-hidden="true">🎮</span>
@@ -111,6 +112,17 @@
       </section>
     </main>
 
+    <!-- ===== НАСТРОЙКА ДНЯ ===== -->
+    <main id="screen-setup" class="screen" aria-label="Настройка дня">
+      <header class="game-top">
+        <button class="icon-btn" id="btn-setup-back" type="button" aria-label="Назад в меню" title="Назад в меню">←</button>
+        <div class="role-chip" id="setup-role-chip"></div>
+        <div class="top-spacer"></div>
+        <button class="icon-btn js-sound" type="button" aria-label="Выключить звук" title="Звук">🔊</button>
+      </header>
+      <div id="setup-content"></div>
+    </main>
+
     <!-- ===== ИТОГИ ДНЯ ===== -->
     <main id="screen-end" class="screen" aria-label="Итоги дня"></main>
   </div>
@@ -145,6 +157,7 @@
   <script src="js/role-student.js"></script>
   <script src="js/role-teacher.js"></script>
   <script src="js/role-principal.js"></script>
+  <script src="js/classes.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

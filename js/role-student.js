@@ -17,7 +17,8 @@
       { key: 'rep', name: 'Популярность', icon: '🌟' }
     ],
     start: { mood: 70, grades: 60, rep: 55 },
-    rating: { 5: 88, 4: 75, 3: 60, 2: 46 },
+    rating: { 5: 92, 4: 78, 3: 62, 2: 47 },
+    focus: 'grades',
     titles: {
       5: 'Легенда школы',
       4: 'Отличный день!',
@@ -211,7 +212,7 @@
                 icon: '🖐️', text: 'Рваться отвечать', effects: { mood: 1 },
                 reply: 'Ты тянешь руку выше всех и стараешься успеть первым.',
                 minigame: {
-                  type: 'quiz', subject: 'rus', n: 2, time: 18,
+                  type: 'quiz', subject: 'rus', n: 2, time: 20,
                   title: 'Блиц по русскому языку',
                   objective: 'Ответь на два вопроса быстрее класса',
                   perCorrect: { grades: 6, rep: 2 }, perWrong: { grades: -3, mood: -2 }

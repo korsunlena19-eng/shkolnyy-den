@@ -11,7 +11,7 @@
   console.log('обложка в хабе:', img.status, img.headers.get('content-type'));
 
   const gameBase = 'https://korsunlena19-eng.github.io/shkolnyy-den/';
-  const files = ['', 'css/style.css', 'js/game.js', 'js/questions.js', 'js/role-student.js', 'js/role-teacher.js', 'js/role-principal.js', 'assets/hero.svg', 'assets/cover.png'];
+  const files = ['', 'css/style.css', 'js/game.js', 'js/questions.js', 'js/classes.js', 'js/role-student.js', 'js/role-teacher.js', 'js/role-principal.js', 'assets/hero.svg', 'assets/cover.png'];
   let ok = true;
   for (const file of files) {
     const res = await fetch(gameBase + file + stamp, { cache: 'no-store' });

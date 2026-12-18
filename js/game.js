@@ -5,6 +5,13 @@
   const ROLES = window.GAME_ROLES || {};
   const ROLE_ORDER = ['student', 'teacher', 'principal'];
   const QUESTIONS = (typeof GAME_QUESTIONS !== 'undefined') ? GAME_QUESTIONS : {};
+  const SETUP = (typeof GAME_SETUP !== 'undefined') ? GAME_SETUP : { grades: [], bands: {}, archetypes: {} };
+  const FOCUS_STAT = { student: 'grades', teacher: 'knowledge', principal: 'order' };
+  const SETUP_COPY = {
+    student: { heading: 'Ты — ученик', gradeSub: 'В каком классе ты учишься?', archSub: 'Кто ты в классе?' },
+    teacher: { heading: 'Ты — учитель', gradeSub: 'Класс, в котором ты ведёшь уроки и классное руководство', archSub: 'Какой ты учитель?' },
+    principal: { heading: 'Ты — директор', gradeSub: 'Параллель, за которой ты присматриваешь', archSub: 'Какой ты руководитель?' }
+  };
   const STORAGE_KEY = 'shkolnyy-den-v1';
   const STAT_COLORS = {
     mood: '#F28A3C', grades: '#3E7BFA', rep: '#9B6CF6',
@@ -37,7 +44,7 @@
   }
 
   /* ---------- Сохранение ---------- */
-  let save = { best: {}, muted: false };
+  let save = { best: {}, muted: false, setup: {} };
 
   function loadSave() {
     try {
@@ -47,6 +54,7 @@
       if (parsed && typeof parsed === 'object') {
         save.best = (parsed.best && typeof parsed.best === 'object') ? parsed.best : {};
         save.muted = !!parsed.muted;
+        save.setup = (parsed.setup && typeof parsed.setup === 'object') ? parsed.setup : {};
       }
     } catch (err) { /* localStorage может быть недоступен */ }
   }
@@ -169,7 +177,7 @@
       title: 'Как играть',
       bodyHtml: `
         <ol class="how-list">
-          <li><b>Выбери роль.</b> Ученик, учитель или директор — у каждого свой распорядок дня и три показателя.</li>
+          <li><b>Выбери роль, класс и типаж.</b> Класс (5–11) меняет сложность вопросов в блице, а типаж задаёт стартовые показатели и особый бонус.</li>
           <li><b>Проживи девять событий.</b> В каждом выбирай один из вариантов. Все решения меняют показатели.</li>
           <li><b>Проходи мини-игры.</b> Блиц, броски и наведение порядка приносят дополнительные баллы.</li>
           <li><b>Получи оценку дня.</b> В конце тебя ждут звёзды, достижения и сохранение лучшего результата.</li>
@@ -211,26 +219,212 @@
             <p class="role-line">${esc(r.cardLine)}</p>
             <div class="role-stats">${r.stats.map((s) => `<span class="role-stat"><span aria-hidden="true">${s.icon}</span> ${esc(s.name)}</span>`).join('')}</div>
             <p class="role-best ${best ? 'has-best' : ''}">${bestHtml}</p>
-            <button class="btn btn-role" type="button" data-role="${id}">Прожить день <span aria-hidden="true">→</span></button>
+            <button class="btn btn-role" type="button" data-role="${id}">Настроить день <span aria-hidden="true">→</span></button>
           </div>
         </article>`;
     }).join('');
     $$('.btn-role', wrap).forEach((btn) => {
-      btn.addEventListener('click', () => startDay(btn.dataset.role));
+      btn.addEventListener('click', () => openSetup(btn.dataset.role));
     });
   }
 
   /* ---------- Состояние дня ---------- */
   let state = null;
   let mg = null;
+  let setupChoice = null;
 
   function currentVariant() {
     const stage = state.role.stages[state.stageIndex];
     return stage.variants[state.variants[state.stageIndex]];
   }
 
+  /* ---------- Класс и типаж ---------- */
+  function getGrade(gradeId) {
+    const grades = SETUP.grades || [];
+    return grades.find((g) => g.id === String(gradeId)) || grades[0] || { id: '7', band: 'middle' };
+  }
+
+  function getBandByGrade(gradeId) {
+    const grade = getGrade(gradeId);
+    return (SETUP.bands && SETUP.bands[grade.band]) || { short: '', title: '', lvl: 2, timeBonus: 0, quizBonus: 0, desc: '' };
+  }
+
+  function getArchetypes(roleId) {
+    return (SETUP.archetypes && SETUP.archetypes[roleId]) || [];
+  }
+
+  function getArchetype(roleId, archId) {
+    const list = getArchetypes(roleId);
+    return list.find((a) => a.id === archId) || list[0] || { id: 'base', emoji: '🙂', name: 'Обычный', desc: '', start: {}, perk: '', mods: {} };
+  }
+
+  function setupStartStats(role, arch) {
+    const stats = {};
+    role.stats.forEach((s) => {
+      stats[s.key] = clamp((role.start[s.key] || 0) + (((arch.start || {})[s.key]) || 0), 0, 100);
+    });
+    return stats;
+  }
+
+  function openSetup(roleId) {
+    const role = ROLES[roleId];
+    if (!role) return;
+    const grades = SETUP.grades || [];
+    const saved = (save.setup && save.setup[roleId]) || {};
+    const defaultGrade = grades.find((g) => g.id === '7') || grades[0] || { id: '7' };
+    const gradeId = grades.some((g) => g.id === saved.grade) ? saved.grade : defaultGrade.id;
+    const archList = getArchetypes(roleId);
+    const archId = archList.some((a) => a.id === saved.archetype) ? saved.archetype : ((archList[0] && archList[0].id) || 'base');
+    setupChoice = { roleId: roleId, grade: gradeId, archetypeId: archId };
+    setRoleTheme(role);
+    $('#setup-role-chip').innerHTML = `<span class="chip-emoji" aria-hidden="true">${role.emoji}</span><span>${esc(role.name)}</span>`;
+    renderSetup();
+    showScreen('screen-setup');
+    window.scrollTo(0, 0);
+  }
+
+  function rememberSetup() {
+    if (!setupChoice) return;
+    if (!save.setup || typeof save.setup !== 'object') save.setup = {};
+    save.setup[setupChoice.roleId] = { grade: setupChoice.grade, archetype: setupChoice.archetypeId };
+    persist();
+  }
+
+  function renderSetup() {
+    if (!setupChoice) return;
+    const roleId = setupChoice.roleId;
+    const role = ROLES[roleId];
+    const copy = SETUP_COPY[roleId] || { heading: 'Настрой день', gradeSub: '', archSub: '' };
+    const archList = getArchetypes(roleId);
+    const grades = SETUP.grades || [];
+    const content = $('#setup-content');
+    content.innerHTML = `
+      <section class="setup-card">
+        <div class="setup-head">
+          <span class="setup-emoji" aria-hidden="true">${role.emoji}</span>
+          <div>
+            <span class="setup-kicker">Настройка дня</span>
+            <h1 id="setup-title">${esc(copy.heading)}</h1>
+            <p class="setup-lead">Сначала выбери класс, потом типаж героя. Класс меняет сложность блица, а типаж — стартовые показатели и особый бонус.</p>
+          </div>
+        </div>
+
+        <section class="setup-block" aria-labelledby="setup-grade-title">
+          <div class="setup-block-head">
+            <h2 id="setup-grade-title">🏫 Школьный класс</h2>
+            <p>${esc(copy.gradeSub)}</p>
+          </div>
+          <div class="grade-grid" id="grade-grid" role="group" aria-label="Выбор класса">
+            ${grades.map((g) => {
+              const band = SETUP.bands[g.band] || {};
+              return `<button class="grade-btn" type="button" data-grade="${g.id}" aria-pressed="false">${g.id} класс<span>${esc(band.short || '')}</span></button>`;
+            }).join('')}
+          </div>
+          <p class="setup-note" id="grade-note"></p>
+        </section>
+
+        <section class="setup-block" aria-labelledby="setup-arch-title">
+          <div class="setup-block-head">
+            <h2 id="setup-arch-title">🎭 Класс персонажа</h2>
+            <p>${esc(copy.archSub)}</p>
+          </div>
+          <div class="arch-grid" id="arch-grid" role="group" aria-label="Выбор типажа">
+            ${archList.map((a) => {
+              const deltas = Object.keys(a.start || {}).map((k) => {
+                const stat = role.stats.find((s) => s.key === k);
+                const v = a.start[k];
+                return `<span class="arch-delta ${v > 0 ? 'up' : 'down'}">${stat ? stat.icon + ' ' : ''}${v > 0 ? '+' : ''}${v}</span>`;
+              }).join('');
+              return `<button class="arch-card" type="button" data-arch="${esc(a.id)}" aria-pressed="false">
+                <span class="arch-top"><span class="arch-emoji" aria-hidden="true">${a.emoji}</span><span class="arch-name">${esc(a.name)}</span></span>
+                <span class="arch-desc">${esc(a.desc)}</span>
+                <span class="arch-start">${deltas || '<span class="arch-delta">без изменений</span>'}</span>
+                <span class="arch-perk"><span aria-hidden="true">✨</span><span>${esc(a.perk)}</span></span>
+              </button>`;
+            }).join('')}
+          </div>
+        </section>
+
+        <div class="setup-summary" id="setup-summary" aria-live="polite"></div>
+
+        <div class="setup-actions">
+          <button class="btn btn-primary btn-big" id="btn-setup-start" type="button">Начать день <span aria-hidden="true">→</span></button>
+          <button class="btn btn-big" id="btn-setup-cancel" type="button">← Назад в меню</button>
+        </div>
+      </section>`;
+
+    $$('.grade-btn', content).forEach((btn) => btn.addEventListener('click', () => {
+      Sound.click();
+      setupChoice.grade = btn.dataset.grade;
+      rememberSetup();
+      updateSetupUI();
+    }));
+    $$('.arch-card', content).forEach((btn) => btn.addEventListener('click', () => {
+      Sound.click();
+      setupChoice.archetypeId = btn.dataset.arch;
+      rememberSetup();
+      updateSetupUI();
+    }));
+    $('#btn-setup-start').addEventListener('click', () => {
+      rememberSetup();
+      Sound.click();
+      startDay(roleId, { grade: setupChoice.grade, archetypeId: setupChoice.archetypeId });
+    });
+    $('#btn-setup-cancel').addEventListener('click', () => {
+      Sound.click();
+      setupChoice = null;
+      showScreen('screen-menu');
+      window.scrollTo(0, 0);
+    });
+    updateSetupUI();
+  }
+
+  function updateSetupUI() {
+    if (!setupChoice) return;
+    const roleId = setupChoice.roleId;
+    const role = ROLES[roleId];
+    const grade = getGrade(setupChoice.grade);
+    const band = getBandByGrade(grade.id);
+    const arch = getArchetype(roleId, setupChoice.archetypeId);
+    const focusKey = role.focus || FOCUS_STAT[roleId] || role.stats[0].key;
+    const focusStat = role.stats.find((s) => s.key === focusKey) || role.stats[0];
+
+    $$('#grade-grid .grade-btn').forEach((btn) => {
+      const on = btn.dataset.grade === grade.id;
+      btn.classList.toggle('selected', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $$('#arch-grid .arch-card').forEach((btn) => {
+      const on = btn.dataset.arch === arch.id;
+      btn.classList.toggle('selected', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+
+    const note = $('#grade-note');
+    if (note) {
+      let text = `${band.title || grade.id + ' класс'}: ${band.desc || ''}`;
+      if (band.quizBonus && focusStat) text = text.replace('главному показателю', `показателю «${focusStat.name}»`);
+      note.textContent = text;
+    }
+
+    const summary = $('#setup-summary');
+    if (summary) {
+      const mods = arch.mods || {};
+      const time = Math.max(8, 20 + (band.timeBonus || 0) + (mods.quizTimeBonus || 0));
+      const startStats = setupStartStats(role, arch);
+      const statChips = role.stats.map((s) => `<span class="sum-chip">${s.icon} ${esc(s.name)}: ${startStats[s.key]}</span>`).join('');
+      summary.innerHTML = `<span class="sum-label">Старт дня:</span>${statChips}<span class="sum-chip">⏱ Блиц: ${time} сек на вопрос</span><span class="sum-chip">🎯 Вопросы: ${esc(band.short || 'средние')}</span>`;
+    }
+  }
+
+  function fillTokens(text) {
+    if (typeof text !== 'string') return text;
+    const grade = state ? state.grade : '7';
+    return text.replace(/\{classGen\}/g, `${grade} класса`);
+  }
+
   function setRoleTheme(role) {
-    ['#screen-game', '#screen-end'].forEach((sel) => {
+    ['#screen-setup', '#screen-game', '#screen-end'].forEach((sel) => {
       const node = $(sel);
       if (!node) return;
       node.style.setProperty('--accent', role.accent);
@@ -239,16 +433,27 @@
     });
   }
 
-  function startDay(roleId) {
+  function startDay(roleId, choice) {
     const role = ROLES[roleId];
     if (!role) return;
+    const grades = SETUP.grades || [];
+    const defaultGrade = grades.find((g) => g.id === '7') || grades[0] || { id: '7' };
+    const grade = getGrade((choice && choice.grade) || defaultGrade.id);
+    const band = getBandByGrade(grade.id);
+    const arch = getArchetype(roleId, choice && choice.archetypeId);
+    const startStats = setupStartStats(role, arch);
     const oldConfetti = $('#confetti');
     if (oldConfetti) oldConfetti.remove();
     state = {
       roleId: roleId,
       role: role,
+      grade: grade.id,
+      band: band,
+      archetype: arch,
+      focus: role.focus || FOCUS_STAT[roleId] || role.stats[0].key,
       stageIndex: 0,
-      stats: Object.assign({}, role.start),
+      stats: Object.assign({}, startStats),
+      startStats: Object.assign({}, startStats),
       flags: {},
       variants: role.stages.map((st) => Math.floor(Math.random() * st.variants.length)),
       quizUsed: {},
@@ -258,7 +463,7 @@
       finished: false
     };
     setRoleTheme(role);
-    $('#role-chip').innerHTML = `<span class="chip-emoji" aria-hidden="true">${role.emoji}</span><span>${esc(role.name)}</span>`;
+    $('#role-chip').innerHTML = `<span class="chip-emoji" aria-hidden="true">${role.emoji}</span><span>${esc(role.name)}</span><span class="chip-dot" aria-hidden="true">·</span><span>${esc(grade.id)} класс</span>`;
     showScreen('screen-game');
     window.scrollTo(0, 0);
     renderStage();
@@ -315,14 +520,14 @@
 
     const card = $('#event-card');
     card.innerHTML = `
-      <h2 class="event-title" id="stage-title">${esc(variant.title)}</h2>
-      <p class="event-text">${esc(variant.text)}</p>
+      <h2 class="event-title" id="stage-title">${esc(fillTokens(variant.title))}</h2>
+      <p class="event-text">${esc(fillTokens(variant.text))}</p>
       <div class="options" role="group" aria-label="Варианты действий">
         ${variant.options.map((opt, i) => `
           <button class="option" type="button" data-opt="${i}">
             <span class="option-icon" aria-hidden="true">${opt.icon}</span>
             <span class="option-main">
-              <span class="option-text">${esc(opt.text)}</span>
+              <span class="option-text">${esc(fillTokens(opt.text))}</span>
               ${opt.minigame ? `<span class="option-tag">🎮 ${mgLabel(opt.minigame)}</span>` : ''}
             </span>
             <span class="option-arrow" aria-hidden="true">→</span>
@@ -432,7 +637,14 @@
 
   function finishOption(opt, result) {
     const variant = currentVariant();
-    const combined = mergeEffects(opt.effects, result ? result.effects : null);
+    const optionEffects = Object.assign({}, opt.effects);
+    const gain = (state.archetype.mods || {}).optionGain;
+    if (gain) {
+      Object.keys(gain).forEach((k) => {
+        if ((optionEffects[k] || 0) > 0) optionEffects[k] += gain[k];
+      });
+    }
+    const combined = mergeEffects(optionEffects, result ? result.effects : null);
     applyFlags(opt.flags, result ? result.flags : null, result ? result.flagMax : null);
     const applied = applyEffects(combined);
     flashStats(applied);
@@ -443,11 +655,11 @@
     const card = $('#event-card');
     card.innerHTML = `
       <div class="result-top">
-        <span class="choice-chip"><span aria-hidden="true">${opt.icon}</span> ${esc(opt.text)}</span>
+        <span class="choice-chip"><span aria-hidden="true">${opt.icon}</span> ${esc(fillTokens(opt.text))}</span>
         ${result ? `<span class="mg-badge">🎮 ${esc(result.summary)}</span>` : ''}
       </div>
-      <h2 class="event-title">${esc(variant.title)}</h2>
-      <p class="reply-text">${esc(opt.reply)}</p>
+      <h2 class="event-title">${esc(fillTokens(variant.title))}</h2>
+      <p class="reply-text">${esc(fillTokens(opt.reply))}</p>
       <div class="delta-list" aria-label="Изменение показателей">${deltaChips(combined) || '<span class="delta neutral">Показатели не изменились</span>'}</div>
       <button class="btn btn-primary btn-next" id="btn-next" type="button">${isLast ? 'Итоги дня 🏁' : 'Дальше →'}</button>`;
     const nextBtn = $('#btn-next', card);
@@ -595,28 +807,46 @@
   }
 
   /* ---------- Мини-игра: блиц ---------- */
-  function pickQuizQuestions(subject, n) {
+  function pickQuizQuestions(subject, n, level) {
     const bank = QUESTIONS[subject] || [];
     if (!bank.length) return [];
     let used = state.quizUsed[subject];
     if (!used) used = state.quizUsed[subject] = {};
-    let available = bank.map((q, i) => i).filter((i) => !used[i]);
-    if (available.length < n) { used = state.quizUsed[subject] = {}; available = bank.map((q, i) => i); }
-    const picked = shuffle(available).slice(0, n);
-    picked.forEach((i) => { used[i] = true; });
-    return picked.map((i) => {
-      const q = bank[i];
+    let available = bank.map((q, i) => ({ q: q, i: i })).filter((x) => !used[x.i]);
+    if (available.length < n) {
+      used = state.quizUsed[subject] = {};
+      available = bank.map((q, i) => ({ q: q, i: i }));
+    }
+    const wantLevel = level || 2;
+    // Сначала берём вопросы нужного уровня, если не хватает — ближайшие по сложности.
+    const onLevel = shuffle(available.filter((x) => (x.q.lvl || 2) === wantLevel));
+    const offLevel = shuffle(available.filter((x) => (x.q.lvl || 2) !== wantLevel))
+      .sort((a, b) => Math.abs((a.q.lvl || 2) - wantLevel) - Math.abs((b.q.lvl || 2) - wantLevel));
+    const picked = onLevel.concat(offLevel).slice(0, n);
+    picked.forEach((x) => { used[x.i] = true; });
+    return picked.map((x) => {
+      const q = x.q;
       const options = shuffle([q.correct].concat(q.wrong));
-      return { text: q.q, options: options, correct: options.indexOf(q.correct) };
+      return { text: q.q, options: options, correct: options.indexOf(q.correct), lvl: q.lvl || 2 };
     });
   }
 
   function setupQuiz() {
     const spec = mg.spec;
-    mg.quiz = { questions: pickQuizQuestions(spec.subject, spec.n), index: 0, correct: 0, answering: false, deadline: 0, time: spec.time || 20 };
+    const mods = (state.archetype && state.archetype.mods) || {};
+    const band = state.band || { lvl: 2, timeBonus: 0, quizBonus: 0 };
+    const time = Math.max(8, (spec.time || 20) + (band.timeBonus || 0) + (mods.quizTimeBonus || 0));
+    let perCorrect = Object.assign({}, spec.perCorrect || {});
+    if (mods.quizPerCorrect) perCorrect = mergeEffects(perCorrect, mods.quizPerCorrect);
+    if (band.quizBonus && state.focus) perCorrect = mergeEffects(perCorrect, { [state.focus]: band.quizBonus });
+    mg.quiz = {
+      questions: pickQuizQuestions(spec.subject, spec.n, band.lvl || 2),
+      index: 0, correct: 0, answering: false, deadline: 0,
+      time: time, perCorrect: perCorrect
+    };
     $('#mg-body').innerHTML = `
       <div class="quiz-top">
-        <span class="quiz-pill">${esc(SUBJECT_NAMES[spec.subject] || 'Блиц')}</span>
+        <span class="quiz-pill">${esc(SUBJECT_NAMES[spec.subject] || 'Блиц')} · ${esc(state.grade || '')} класс</span>
         <span class="quiz-count" id="quiz-count"></span>
       </div>
       <h3 class="quiz-question" id="quiz-question"></h3>
@@ -690,7 +920,7 @@
     const total = qz.questions.length;
     const correct = qz.correct;
     const wrong = total - correct;
-    const effects = mergeEffects(scaleEffects(spec.perCorrect, correct), scaleEffects(spec.perWrong, wrong));
+    const effects = mergeEffects(scaleEffects(qz.perCorrect, correct), scaleEffects(spec.perWrong, wrong));
     const perfect = correct === total;
     const success = correct >= Math.ceil(total / 2);
     showMiniResult({
@@ -706,7 +936,8 @@
   function setupTiming() {
     const spec = mg.spec;
     const attempts = spec.attempts || 3;
-    mg.timing = { attempts: attempts, attempt: 0, hits: 0, results: [], phase: 'idle', zoneStart: 0.4, zoneWidth: 0.22, sweep: 900, startedAt: 0, p: 0 };
+    const zoneBonus = (state.archetype && state.archetype.mods && state.archetype.mods.timingZoneBonus) || 0;
+    mg.timing = { attempts: attempts, attempt: 0, hits: 0, results: [], phase: 'idle', zoneStart: 0.4, zoneWidth: 0.22 + zoneBonus, sweep: 900, startedAt: 0, p: 0 };
     $('#mg-progress').hidden = true;
     $('#mg-timer').hidden = true;
     $('#mg-body').innerHTML = `
@@ -1004,18 +1235,22 @@
       <section class="end-card pop-in">
         <div class="end-top">
           <span class="end-role-emoji" aria-hidden="true">${role.emoji}</span>
-          <div class="end-kicker">День прожит · ${esc(role.name)}</div>
+          <div class="end-kicker">День прожит · ${esc(role.name)} · ${esc(state.grade)} класс</div>
           <h1 id="end-title" tabindex="-1">${esc(info.title)}</h1>
           <div class="stars" role="img" aria-label="Оценка дня: ${info.stars} из 5">
             ${[0, 1, 2, 3, 4].map((i) => `<span class="star ${i < info.stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}
           </div>
           <p class="end-verdict">${esc(info.verdict)}</p>
+          <div class="end-tags">
+            <span class="end-tag">🏫 ${esc(state.grade)} класс</span>
+            <span class="end-tag">${state.archetype.emoji} ${esc(state.archetype.name)}</span>
+          </div>
         </div>
         <div class="end-stats">
           ${role.stats.map((s, idx) => {
             const raw = state.stats[s.key];
             const v = Math.round(raw);
-            const delta = Math.round(raw - role.start[s.key]);
+            const delta = Math.round(raw - (state.startStats ? state.startStats[s.key] : role.start[s.key]));
             const cls = delta > 0 ? 'up' : (delta < 0 ? 'down' : '');
             const deltaText = delta > 0 ? '+' + delta + ' за день' : (delta < 0 ? delta + ' за день' : 'без изменений за день');
             return `<div class="end-stat" style="--sc:${STAT_COLORS[s.key] || role.accent};--i:${idx}">
@@ -1044,9 +1279,7 @@
 
     $('#btn-again').addEventListener('click', () => {
       Sound.click();
-      const confetti = $('#confetti');
-      if (confetti) confetti.remove();
-      startDay(role.id);
+      openSetup(role.id);
     });
     $('#btn-to-menu').addEventListener('click', () => {
       Sound.click();
@@ -1097,6 +1330,15 @@
     if (howto) howto.addEventListener('click', openHowTo);
     const exitBtn = $('#btn-exit');
     if (exitBtn) exitBtn.addEventListener('click', openExitConfirm);
+    const setupBack = $('#btn-setup-back');
+    if (setupBack) {
+      setupBack.addEventListener('click', () => {
+        Sound.click();
+        setupChoice = null;
+        showScreen('screen-menu');
+        window.scrollTo(0, 0);
+      });
+    }
 
     const modal = $('#modal');
     if (modal) {

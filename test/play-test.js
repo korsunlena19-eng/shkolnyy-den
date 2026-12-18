@@ -1,4 +1,4 @@
-/* Полный автотест «Школьного дня» в headless Chrome:
+﻿/* Полный автотест «Школьного дня» в headless Chrome:
    прохождение всех трёх ролей, мини-игры, финал, сохранение, мобильный вид. */
 const path = require('path');
 const { startServer } = require('./serve');
@@ -61,6 +61,9 @@ async function testKeyboardQuiz(cdp) {
   await cdp.waitFor("document.querySelectorAll('.role-card').length === 3", 8000);
   await sleep(400);
   await cdp.eval("document.querySelector('.btn-role[data-role=\"student\"]').click()");
+  await cdp.waitFor("!!document.querySelector('#screen-setup.is-active')", 5000);
+  await sleep(150);
+  await cdp.eval("document.querySelector('#btn-setup-start').click()");
   await cdp.waitFor("!!document.querySelector('#screen-game.is-active')");
   await sleep(250);
   await cdp.eval("document.querySelectorAll('#event-card .option')[0].click()");
@@ -132,8 +135,28 @@ async function playRole(cdp, roleId, opts) {
     await cdp.eval("document.querySelectorAll('#modal-actions button')[1].click()");
     await cdp.waitFor("!!document.querySelector('#screen-menu.is-active')");
     await sleep(250);
+  } else if (await cdp.eval("!!document.querySelector('#screen-setup.is-active')")) {
+    await cdp.eval("document.querySelector('#btn-setup-back').click()");
+    await cdp.waitFor("!!document.querySelector('#screen-menu.is-active')");
+    await sleep(250);
   }
   await cdp.eval(`document.querySelector('.btn-role[data-role="${roleId}"]').click()`);
+  await cdp.waitFor("!!document.querySelector('#screen-setup.is-active')");
+  await sleep(200);
+
+  // выбор класса и типажа
+  const grade = opts.grade || '7';
+  const archetype = opts.archetype || null;
+  await cdp.eval(`(() => {
+    const gb = document.querySelector('.grade-btn[data-grade="${grade}"]');
+    if (gb) gb.click();
+    const cards = Array.from(document.querySelectorAll('.arch-card'));
+    if (${JSON.stringify(archetype)} === null) { if (cards[0]) cards[0].click(); }
+    else { const c = document.querySelector('.arch-card[data-arch="${archetype}"]'); if (c) c.click(); }
+  })()`);
+  await sleep(180);
+  if (opts.onSetup) await opts.onSetup(grade, archetype);
+  await cdp.eval("document.querySelector('#btn-setup-start').click()");
   await cdp.waitFor("!!document.querySelector('#screen-game.is-active')");
   await sleep(250);
 
@@ -191,18 +214,241 @@ async function playRole(cdp, roleId, opts) {
     const ach = Array.from(document.querySelectorAll('.ach.unlocked .ach-main b')).map(el => el.textContent);
     const best = document.querySelector('.end-best').textContent;
     const verdict = document.querySelector('.end-verdict').textContent;
-    return { title, stars, stats, ach, best, verdict };
+    const tags = Array.from(document.querySelectorAll('.end-tag')).map(el => el.textContent.trim());
+    const kicker = document.querySelector('.end-kicker').textContent;
+    const chip = document.querySelector('#role-chip').textContent.replace(/\\s+/g, ' ').trim();
+    return { title, stars, stats, ach, best, verdict, tags, kicker, chip };
   })()`);
   result.role = roleId;
   result.stages = stage;
   result.minigames = mgSeen;
   result.mgTypes = mgTypes;
+  result.grade = grade;
+  result.archetype = archetype || 'first';
   if (opts.onEnd) await opts.onEnd(result);
-  console.log(`[${modeName}] stages=${stage} minigames=${mgSeen} (${mgTypes.join(', ')}) stars=${result.stars} title="${result.title}"`);
+  console.log(`[${modeName}] class=${grade} arch=${result.archetype} stages=${stage} minigames=${mgSeen} (${mgTypes.join(', ')}) stars=${result.stars} title="${result.title}"`);
+  console.log('   chip:', result.chip, '| tags:', result.tags.join(' / '));
   console.log('   stats:', result.stats.join(' | '));
   console.log('   achievements:', result.ach.length ? result.ach.join(', ') : '—');
   console.log('   best:', result.best);
   return result;
+}
+
+async function toMenu(cdp) {
+  const where = await cdp.eval(`(() => {
+    for (const id of ['screen-menu', 'screen-setup', 'screen-game', 'screen-end']) {
+      const el = document.getElementById(id);
+      if (el && el.classList.contains('is-active')) return id;
+    }
+    return 'none';
+  })()`);
+  if (where === 'screen-end') {
+    await cdp.eval("document.querySelector('#btn-to-menu').click()");
+  } else if (where === 'screen-game') {
+    await cdp.eval("document.querySelector('#btn-exit').click()");
+    await cdp.waitFor("!document.querySelector('#modal').hidden", 3000);
+    await cdp.eval("document.querySelectorAll('#modal-actions button')[1].click()");
+  } else if (where === 'screen-setup') {
+    await cdp.eval("document.querySelector('#btn-setup-back').click()");
+  }
+  await cdp.waitFor("!!document.querySelector('#screen-menu.is-active')", 4000);
+  await sleep(200);
+}
+
+async function startFromSetup(cdp, roleId, grade, archetype) {
+  await toMenu(cdp);
+  await cdp.eval(`document.querySelector('.btn-role[data-role="${roleId}"]').click()`);
+  await cdp.waitFor("!!document.querySelector('#screen-setup.is-active')", 4000);
+  await sleep(150);
+  await cdp.eval(`document.querySelector('.grade-btn[data-grade="${grade}"]').click()`);
+  if (archetype) await cdp.eval(`document.querySelector('.arch-card[data-arch="${archetype}"]').click()`);
+  await sleep(150);
+}
+
+async function readSetup(cdp) {
+  return await cdp.eval(`(() => {
+    const g = document.querySelector('.grade-btn.selected');
+    const a = document.querySelector('.arch-card.selected');
+    return {
+      grade: g ? g.dataset.grade : null,
+      arch: a ? a.dataset.arch : null,
+      summary: document.querySelector('#setup-summary').textContent.replace(/\\s+/g, ' ').trim(),
+      note: document.querySelector('#grade-note').textContent
+    };
+  })()`);
+}
+
+async function readQuizInfo(cdp) {
+  return await cdp.eval(`(() => {
+    const qEl = document.querySelector('#quiz-question');
+    let lvl = null, subject = null;
+    for (const [name, bank] of Object.entries(GAME_QUESTIONS)) {
+      const item = bank.find(x => x.q === qEl.textContent);
+      if (item) { lvl = item.lvl; subject = name; break; }
+    }
+    return {
+      pill: document.querySelector('.quiz-pill').textContent.replace(/\\s+/g, ' ').trim(),
+      lvl: lvl, subject: subject,
+      timer: parseInt(document.querySelector('#mg-timer-num').textContent, 10),
+      title: document.querySelector('#mg-title').textContent
+    };
+  })()`);
+}
+
+async function solveQuizPerfect(cdp) {
+  await cdp.eval(solverCode('quiz', 'perfect'));
+  await cdp.waitFor("(() => { const r = document.querySelector('#mg-result'); return !!(r && !r.hidden); })()", 60000);
+  await sleep(120);
+  return await cdp.eval(`(() => ({
+    summary: document.querySelector('.mg-res-sum').textContent,
+    deltas: document.querySelector('#mg-result .delta-list').textContent.replace(/\\s+/g, ' ').trim()
+  }))()`);
+}
+
+async function exitFromGame(cdp) {
+  await cdp.eval("document.querySelector('#btn-exit').click()");
+  await cdp.waitFor("!document.querySelector('#modal').hidden", 3000);
+  await cdp.eval("document.querySelectorAll('#modal-actions button')[1].click()");
+  await cdp.waitFor("!!document.querySelector('#screen-menu.is-active')", 4000);
+  await sleep(150);
+}
+
+async function exitToMenuAfterQuiz(cdp) {
+  await cdp.waitFor("!!document.querySelector('#btn-next')", 5000);
+  await sleep(120);
+  await exitFromGame(cdp);
+}
+
+async function runSetupChecks(cdp) {
+  const out = { ok: {} };
+
+  // --- A. Ученик: 5 класс + Отличник ---
+  await startFromSetup(cdp, 'student', '5', 'otlichnik');
+  await sleep(250);
+  await cdp.screenshot(path.join(shots, 'setup.png'), { fullPage: true, maxWidth: 1280 });
+  const setupA = await readSetup(cdp);
+  await cdp.eval("document.querySelector('#btn-setup-start').click()");
+  await cdp.waitFor("!!document.querySelector('#screen-game.is-active')", 4000);
+  await sleep(220);
+  const startA = await cdp.eval(`(() => ({
+    chip: document.querySelector('#role-chip').textContent.replace(/\\s+/g, ' ').trim(),
+    stats: Array.from(document.querySelectorAll('.stat-card')).map(c => c.dataset.stat + '=' + c.querySelector('.stat-val').textContent)
+  }))()`);
+  await cdp.eval("document.querySelectorAll('#event-card .option')[0].click()");
+  await cdp.waitFor("!!document.querySelector('#btn-next')", 4000);
+  await sleep(120);
+  await cdp.eval("document.querySelector('#btn-next').click()");
+  await cdp.waitFor("document.querySelectorAll('#event-card .option').length > 0", 4000);
+  await sleep(200);
+  await cdp.eval("document.querySelectorAll('#event-card .option')[0].click()");
+  await cdp.waitFor("!!document.querySelector('#quiz-answers .answer')", 5000);
+  await sleep(120);
+  const quizA = await readQuizInfo(cdp);
+  const quizResultA = await solveQuizPerfect(cdp);
+  const mResA = /Верно: (\d+) из (\d+)/.exec(quizResultA.summary);
+  const correctA = mResA ? Number(mResA[1]) : 0;
+  const perCorrectA = quizA.title === 'Самостоятельная по математике' ? 6 : 7; // 5 или 6 + 1 от Отличника
+  await cdp.eval("document.querySelector('#mg-continue').click()");
+  await exitToMenuAfterQuiz(cdp);
+  out.a = {
+    setup: setupA, start: startA, quiz: quizA, result: quizResultA, correct: correctA, perCorrect: perCorrectA,
+    pass: setupA.grade === '5' && setupA.arch === 'otlichnik'
+      && /Настроение: 68/.test(setupA.summary) && /Успеваемость: 72/.test(setupA.summary) && /Популярность: 50/.test(setupA.summary) && /Блиц: 24 сек/.test(setupA.summary)
+      && /5 класс/.test(startA.chip) && startA.stats.includes('mood=68') && startA.stats.includes('grades=72') && startA.stats.includes('rep=50')
+      && /5 класс/.test(quizA.pill) && quizA.lvl === 1 && quizA.subject === 'math' && quizA.timer >= 22
+      && correctA > 0 && quizResultA.deltas.includes('Успеваемость +' + (correctA * perCorrectA))
+  };
+  console.log('[setup A] 5 класс + Отличник:', JSON.stringify(setupA.summary));
+  console.log('   старт:', startA.chip, '|', startA.stats.join(', '), '| блиц:', quizA.pill, 'lvl', quizA.lvl, 'таймер', quizA.timer, '| итог:', quizResultA.summary, '|', quizResultA.deltas, '|', out.a.pass ? 'PASS' : 'FAIL');
+
+  // --- B. Ученик: 7 класс + Хулиган (бонус к популярности) ---
+  await startFromSetup(cdp, 'student', '7', 'huligan');
+  const setupB = await readSetup(cdp);
+  await cdp.eval("document.querySelector('#btn-setup-start').click()");
+  await cdp.waitFor("!!document.querySelector('#screen-game.is-active')", 4000);
+  await sleep(220);
+  await cdp.eval("document.querySelectorAll('#event-card .option')[0].click()");
+  await cdp.waitFor("!!document.querySelector('#btn-next')", 4000);
+  await sleep(150);
+  const replyB = await cdp.eval("document.querySelector('#event-card .delta-list').textContent.replace(/\\s+/g, ' ').trim()");
+  await exitFromGame(cdp);
+  out.b = {
+    setup: setupB, reply: replyB,
+    pass: /Настроение: 74/.test(setupB.summary) && /Успеваемость: 52/.test(setupB.summary) && /Популярность: 67/.test(setupB.summary) && /Блиц: 20 сек/.test(setupB.summary) && replyB.includes('Популярность +8')
+  };
+  console.log('[setup B] 7 класс + Хулиган:', JSON.stringify(setupB.summary), '| ответ:', replyB, '|', out.b.pass ? 'PASS' : 'FAIL');
+
+  // --- C. Учитель: 11 класс + Добрый учитель (ищем вариант с блицем на 2-м уроке) ---
+  let cState = null;
+  for (let attempt = 1; attempt <= 12; attempt++) {
+    await startFromSetup(cdp, 'teacher', '11', 'kind');
+    if (attempt === 1) {
+      await sleep(250);
+      await cdp.screenshot(path.join(shots, 'setup-teacher.png'), { fullPage: true, maxWidth: 1280 });
+    }
+    const setupC = await readSetup(cdp);
+    await cdp.eval("document.querySelector('#btn-setup-start').click()");
+    await cdp.waitFor("!!document.querySelector('#screen-game.is-active')", 4000);
+    await sleep(220);
+    const startC = await cdp.eval(`(() => ({
+      chip: document.querySelector('#role-chip').textContent.replace(/\\s+/g, ' ').trim(),
+      stats: Array.from(document.querySelectorAll('.stat-card')).map(c => c.dataset.stat + '=' + c.querySelector('.stat-val').textContent)
+    }))()`);
+    await cdp.eval("document.querySelectorAll('#event-card .option')[0].click()");
+    await cdp.waitFor("!!document.querySelector('#btn-next')", 4000);
+    await sleep(100);
+    await cdp.eval("document.querySelector('#btn-next').click()");
+    await cdp.waitFor("document.querySelectorAll('#event-card .option').length > 0", 4000);
+    await sleep(180);
+    const stage2Title = await cdp.eval("document.querySelector('#event-card .event-title').textContent");
+    if (stage2Title !== 'Первый урок. Дроби') {
+      await exitFromGame(cdp);
+      continue;
+    }
+    await cdp.eval("document.querySelectorAll('#event-card .option')[0].click()");
+    await cdp.waitFor("!!document.querySelector('#quiz-answers .answer')", 5000);
+    await sleep(120);
+    const quizC = await readQuizInfo(cdp);
+    const quizResultC = await solveQuizPerfect(cdp);
+    await cdp.eval("document.querySelector('#mg-continue').click()");
+    await exitToMenuAfterQuiz(cdp);
+    cState = { setup: setupC, start: startC, quiz: quizC, result: quizResultC, attempts: attempt };
+    break;
+  }
+  out.c = Object.assign({}, cState || {}, {
+    pass: !!cState && /Порядок: 54/.test(cState.setup.summary) && /Знания класса: 63/.test(cState.setup.summary) && /Энергия: 74/.test(cState.setup.summary) && /Блиц: 18 сек/.test(cState.setup.summary)
+      && /11 класс/.test(cState.start.chip) && cState.start.stats.includes('order=54') && cState.start.stats.includes('knowledge=63') && cState.start.stats.includes('energy=74')
+      && /11 класс/.test(cState.quiz.pill) && cState.quiz.lvl === 3 && cState.quiz.timer <= 18 && cState.quiz.timer >= 15
+      && cState.result.deltas.includes('Знания класса +21') && cState.result.deltas.includes('Порядок +6')
+  });
+  if (cState) {
+    console.log('[setup C] 11 класс + Добрый учитель (попыток: ' + cState.attempts + '):', JSON.stringify(cState.setup.summary));
+    console.log('   старт:', cState.start.chip, '|', cState.start.stats.join(', '), '| блиц:', cState.quiz.pill, 'lvl', cState.quiz.lvl, 'таймер', cState.quiz.timer, '| итог:', cState.result.deltas, '|', out.c.pass ? 'PASS' : 'FAIL');
+  } else {
+    console.log('[setup C] не удалось получить вариант с блицем — FAIL');
+  }
+
+  // --- D. Молодой специалист: +5 секунд; затем проверка сохранения выбора ---
+  await startFromSetup(cdp, 'teacher', '7', 'young');
+  const setupD = await readSetup(cdp);
+  out.d = { setup: setupD, pass: /Блиц: 25 сек/.test(setupD.summary) && setupD.grade === '7' && setupD.arch === 'young' };
+  console.log('[setup D] 7 класс + Молодой специалист:', JSON.stringify(setupD.summary), '|', out.d.pass ? 'PASS' : 'FAIL');
+  await cdp.eval("document.querySelector('#btn-setup-cancel').click()");
+  await cdp.waitFor("!!document.querySelector('#screen-menu.is-active')", 4000);
+  await sleep(200);
+  await cdp.send('Page.reload');
+  await cdp.waitFor("document.querySelectorAll('.role-card').length === 3", 8000);
+  await sleep(400);
+  await cdp.eval("document.querySelector('.btn-role[data-role=\"teacher\"]').click()");
+  await cdp.waitFor("!!document.querySelector('#screen-setup.is-active')", 4000);
+  await sleep(150);
+  const persisted = await readSetup(cdp);
+  await cdp.eval("document.querySelector('#btn-setup-back').click()");
+  await cdp.waitFor("!!document.querySelector('#screen-menu.is-active')", 4000);
+  out.e = { persisted: persisted, pass: persisted.grade === '7' && persisted.arch === 'young' };
+  console.log('[setup E] сохранение после перезагрузки:', persisted.grade, persisted.arch, '|', out.e.pass ? 'PASS' : 'FAIL');
+
+  return out;
 }
 
 (async () => {
@@ -314,6 +560,9 @@ async function playRole(cdp, roleId, opts) {
     await cdp.waitFor("!!document.querySelector('#screen-menu.is-active')");
     await sleep(300);
     await cdp.eval("document.querySelector('.btn-role[data-role=\"student\"]').click()");
+    await cdp.waitFor("!!document.querySelector('#screen-setup.is-active')");
+    await sleep(150);
+    await cdp.eval("document.querySelector('#btn-setup-start').click()");
     await cdp.waitFor("!!document.querySelector('#screen-game.is-active')");
     await sleep(200);
     await cdp.eval("document.querySelector('#btn-exit').click()");
@@ -336,6 +585,9 @@ async function playRole(cdp, roleId, opts) {
     console.log('after reload bests:');
     bests.forEach((b) => console.log('   ', b));
 
+    // --- Класс и типаж: проверка механики ---
+    const setupRes = await runSetupChecks(cdp);
+
     // --- Мобильный вид ---
     await cdp.setViewport(390, 844, true);
     await cdp.send('Page.reload');
@@ -343,10 +595,15 @@ async function playRole(cdp, roleId, opts) {
     await sleep(700);
     await cdp.screenshot(path.join(shots, 'mobile-menu.png'));
     await cdp.eval("document.querySelector('.btn-role[data-role=\"student\"]').click()");
+    await cdp.waitFor("!!document.querySelector('#screen-setup.is-active')");
+    await sleep(300);
+    await cdp.screenshot(path.join(shots, 'mobile-setup.png'));
+    const mobileSetupWidth = await cdp.eval('document.documentElement.scrollWidth');
+    await cdp.eval("document.querySelector('#btn-setup-start').click()");
     await cdp.waitFor("!!document.querySelector('#screen-game.is-active')");
     await sleep(500);
     await cdp.screenshot(path.join(shots, 'mobile-game.png'));
-    console.log('mobile scroll width:', await cdp.eval('document.documentElement.scrollWidth'), 'viewport:', await cdp.eval('window.innerWidth'));
+    console.log('mobile scroll width:', await cdp.eval('document.documentElement.scrollWidth'), 'viewport:', await cdp.eval('window.innerWidth'), '| setup width:', mobileSetupWidth);
 
     // мини-игра на мобильном
     let mobileQuizShot = false;
@@ -399,6 +656,11 @@ async function playRole(cdp, roleId, opts) {
     const narrowMenuWidth = await cdp.eval('document.documentElement.scrollWidth');
     await cdp.screenshot(path.join(shots, 'mobile-360-menu.png'));
     await cdp.eval("document.querySelector('.btn-role[data-role=\"student\"]').click()");
+    await cdp.waitFor("!!document.querySelector('#screen-setup.is-active')");
+    await sleep(200);
+    const narrowSetupWidth = await cdp.eval('document.documentElement.scrollWidth');
+    await cdp.screenshot(path.join(shots, 'mobile-360-setup.png'));
+    await cdp.eval("document.querySelector('#btn-setup-start').click()");
     await cdp.waitFor("!!document.querySelector('#screen-game.is-active')");
     await sleep(300);
     const narrowGameWidth = await cdp.eval('document.documentElement.scrollWidth');
@@ -415,8 +677,16 @@ async function playRole(cdp, roleId, opts) {
       ['principal recorded on menu', bests.some((b) => b.startsWith('Директор') && b.includes('ср. балл'))],
       ['student recorded on menu', bests.some((b) => b.startsWith('Ученик') && b.includes('ср. балл'))],
       ['exit stayed', stillGame === true],
+      ['roles show class and archetype', [student, teacher, principal].every((r) => r.tags.length === 2 && /класс/.test(r.tags[0]) && /класс/.test(r.chip))],
+      ['setup A: 5 класс + Отличник (старт, блиц lvl 1, 24 с, бонус)', setupRes.a.pass],
+      ['setup B: 7 класс + Хулиган (+2 к популярности)', setupRes.b.pass],
+      ['setup C: 11 класс + Добрый учитель (старт, lvl 3, 18 с, +21 знания)', setupRes.c.pass],
+      ['setup D: Молодой специалист (+5 секунд)', setupRes.d.pass],
+      ['setup E: выбор сохраняется после перезагрузки', setupRes.e.pass],
       ['keyboard quiz perfect', /^Верно: ([23]) из \1$/.test(keyboardSummary)],
+      ['mobile setup no overflow', mobileSetupWidth <= 390],
       ['narrow 360 menu no overflow', narrowMenuWidth <= 360],
+      ['narrow 360 setup no overflow', narrowSetupWidth <= 360],
       ['narrow 360 game no overflow', narrowGameWidth <= 360],
       ['no page errors', errors.length === 0]
     ];
