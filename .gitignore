@@ -3,3 +3,5 @@ Thumbs.db
 .DS_Store
 test/chrome-*.txt
 test/crash.png
+
+test/live-*.png

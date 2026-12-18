@@ -1,4 +1,4 @@
-# 🏫 Школьный день
+﻿# 🏫 Школьный день
 
 **Играть онлайн:** https://korsunlena19-eng.github.io/shkolnyy-den/
 
@@ -84,6 +84,8 @@ node test/play-test.js
 ```bash
 node test/make-cover.js   # перерисовать assets/cover.png из assets/cover.svg
 node test/smoke.js        # быстрая проверка загрузки меню и модального окна «Как играть»
+node test/live-check.js   # проверить, что хаб и игра доступны на GitHub Pages (нужна сеть)
+node test/live-browser.js # открыть опубликованные хаб и игру в headless Chrome
 ```
 
 ## 📁 Структура
