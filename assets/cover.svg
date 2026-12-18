@@ -1,0 +1,186 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="Школьный день — проживи один день в школе учеником, учителем или директором">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#79C8FF"/>
+      <stop offset="1" stop-color="#E2F5FF"/>
+    </linearGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#93E28C"/>
+      <stop offset="1" stop-color="#4FBB6B"/>
+    </linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF1D8"/>
+      <stop offset="1" stop-color="#FFE4BC"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F0735B"/>
+      <stop offset="1" stop-color="#D9503F"/>
+    </linearGradient>
+    <linearGradient id="window" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#DDF4FF"/>
+      <stop offset="1" stop-color="#9AD8FF"/>
+    </linearGradient>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M36 0H0V36" fill="none" stroke="#C9A87A" stroke-opacity="0.22" stroke-width="2"/>
+    </pattern>
+    <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#5C4224" flood-opacity="0.26"/>
+    </filter>
+    <clipPath id="sceneFrame">
+      <rect width="600" height="440" rx="36"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1200" height="675" fill="#FFF6E6"/>
+  <rect width="1200" height="675" fill="url(#grid)"/>
+  <circle cx="1090" cy="-30" r="330" fill="#CFE3FF" opacity="0.7"/>
+  <circle cx="20" cy="700" r="320" fill="#FFE3BC" opacity="0.65"/>
+  <circle cx="560" cy="640" r="260" fill="#E2D8FF" opacity="0.45"/>
+
+  <!-- Левая часть: заголовок и подписи -->
+  <g font-family="'Segoe UI','Nunito','Arial Rounded MT Bold',Arial,sans-serif">
+    <rect x="66" y="74" width="338" height="48" rx="24" fill="#FFE8BF" stroke="#FFD69A" stroke-width="3" transform="rotate(-1.2 235 98)"/>
+    <text x="92" y="106" font-size="22" font-weight="800" fill="#8A4B14">✨ один день из жизни школы</text>
+
+    <rect x="58" y="354" width="214" height="28" rx="14" fill="#FFC64A" transform="rotate(-1.4 165 368)"/>
+    <text x="62" y="278" font-size="100" font-weight="900" letter-spacing="-3" fill="#34261B">Школьный</text>
+    <text x="62" y="380" font-size="100" font-weight="900" letter-spacing="-3" fill="#34261B">день</text>
+
+    <text x="66" y="462" font-size="28" font-weight="600" fill="#5D4A39">Проживи один день в школе —</text>
+    <text x="66" y="501" font-size="28" font-weight="600" fill="#5D4A39">учеником, учителем или директором.</text>
+
+    <g font-size="22" font-weight="800">
+      <rect x="66" y="538" width="152" height="48" rx="24" fill="#E7F0FF" stroke="#C7DBFF" stroke-width="2.5"/>
+      <text x="88" y="570" fill="#2B5BCB">🎒 ученик</text>
+      <rect x="230" y="538" width="162" height="48" rx="24" fill="#FFF0DF" stroke="#FFD3AC" stroke-width="2.5"/>
+      <text x="252" y="570" fill="#B85A12">🧑‍🏫 учитель</text>
+      <rect x="404" y="538" width="176" height="48" rx="24" fill="#EFEAFF" stroke="#D6CBFF" stroke-width="2.5"/>
+      <text x="426" y="570" fill="#5F41C7">🧑‍💼 директор</text>
+    </g>
+
+    <text x="68" y="632" font-size="20" font-weight="700" fill="#9A8570">9 событий · мини-игры · звёзды и достижения</text>
+  </g>
+
+  <!-- Правая часть: школьный двор -->
+  <g filter="url(#cardShadow)">
+    <g transform="translate(650 126) scale(0.86)">
+      <g clip-path="url(#sceneFrame)" font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif">
+        <rect width="600" height="440" fill="url(#sky)"/>
+
+        <circle cx="500" cy="76" r="64" fill="#FFE08A" opacity="0.35"/>
+        <circle cx="500" cy="76" r="42" fill="#FFD45C"/>
+        <g stroke="#FFD45C" stroke-width="7" stroke-linecap="round">
+          <line x1="500" y1="10" x2="500" y2="20"/>
+          <line x1="500" y1="132" x2="500" y2="142"/>
+          <line x1="434" y1="76" x2="444" y2="76"/>
+          <line x1="556" y1="76" x2="566" y2="76"/>
+          <line x1="453" y1="29" x2="460" y2="36"/>
+          <line x1="540" y1="116" x2="547" y2="123"/>
+          <line x1="547" y1="29" x2="540" y2="36"/>
+          <line x1="460" y1="116" x2="453" y2="123"/>
+        </g>
+
+        <g fill="#FFFFFF" opacity="0.92">
+          <ellipse cx="92" cy="86" rx="44" ry="22"/>
+          <ellipse cx="132" cy="76" rx="34" ry="26"/>
+          <ellipse cx="58" cy="74" rx="26" ry="20"/>
+          <ellipse cx="284" cy="48" rx="38" ry="18"/>
+          <ellipse cx="320" cy="42" rx="28" ry="20"/>
+          <ellipse cx="540" cy="170" rx="34" ry="15" opacity="0.75"/>
+          <ellipse cx="566" cy="164" rx="24" ry="17" opacity="0.75"/>
+        </g>
+
+        <path d="M0 328 Q120 290 250 318 T600 306 L600 440 L0 440 Z" fill="#7FD695"/>
+        <path d="M0 352 Q150 322 300 344 T600 334 L600 440 L0 440 Z" fill="url(#grass)"/>
+
+        <g>
+          <rect x="34" y="304" width="14" height="54" rx="5" fill="#8B5A2B"/>
+          <circle cx="41" cy="286" r="38" fill="#3FAE5C"/>
+          <circle cx="16" cy="302" r="25" fill="#4FC06D"/>
+          <circle cx="66" cy="302" r="25" fill="#4FC06D"/>
+          <circle cx="30" cy="268" r="22" fill="#58CC77"/>
+          <rect x="552" y="308" width="14" height="52" rx="5" fill="#8B5A2B"/>
+          <circle cx="559" cy="288" r="38" fill="#3FAE5C"/>
+          <circle cx="534" cy="304" r="25" fill="#4FC06D"/>
+          <circle cx="584" cy="304" r="25" fill="#4FC06D"/>
+          <circle cx="570" cy="270" r="22" fill="#58CC77"/>
+        </g>
+
+        <g>
+          <line x1="300" y1="84" x2="300" y2="46" stroke="#8B5A2B" stroke-width="5" stroke-linecap="round"/>
+          <path d="M303 48 L338 58 L303 68 Z" fill="#FF8A3D"/>
+          <path d="M104 188 L300 82 L496 188 Z" fill="url(#roof)" stroke="#C74537" stroke-width="4" stroke-linejoin="round"/>
+          <rect x="130" y="182" width="340" height="178" fill="url(#wall)" stroke="#E3BE8F" stroke-width="4"/>
+          <rect x="120" y="180" width="360" height="13" rx="5" fill="#FFD9A6" stroke="#E3BE8F" stroke-width="3"/>
+          <circle cx="300" cy="142" r="29" fill="#FFF9EC" stroke="#C74537" stroke-width="6"/>
+          <g stroke="#4A3324" stroke-width="5" stroke-linecap="round">
+            <line x1="300" y1="142" x2="300" y2="122"/>
+            <line x1="300" y1="142" x2="286" y2="152"/>
+          </g>
+          <circle cx="300" cy="142" r="4" fill="#4A3324"/>
+
+          <g>
+            <rect x="152" y="208" width="44" height="48" rx="5" fill="url(#window)" stroke="#FFFFFF" stroke-width="5"/>
+            <line x1="174" y1="211" x2="174" y2="253" stroke="#FFFFFF" stroke-width="4"/>
+            <line x1="155" y1="232" x2="193" y2="232" stroke="#FFFFFF" stroke-width="4"/>
+            <rect x="218" y="208" width="44" height="48" rx="5" fill="url(#window)" stroke="#FFFFFF" stroke-width="5"/>
+            <line x1="240" y1="211" x2="240" y2="253" stroke="#FFFFFF" stroke-width="4"/>
+            <line x1="221" y1="232" x2="259" y2="232" stroke="#FFFFFF" stroke-width="4"/>
+            <rect x="338" y="208" width="44" height="48" rx="5" fill="url(#window)" stroke="#FFFFFF" stroke-width="5"/>
+            <line x1="360" y1="211" x2="360" y2="253" stroke="#FFFFFF" stroke-width="4"/>
+            <line x1="341" y1="232" x2="379" y2="232" stroke="#FFFFFF" stroke-width="4"/>
+            <rect x="404" y="208" width="44" height="48" rx="5" fill="url(#window)" stroke="#FFFFFF" stroke-width="5"/>
+            <line x1="426" y1="211" x2="426" y2="253" stroke="#FFFFFF" stroke-width="4"/>
+            <line x1="407" y1="232" x2="445" y2="232" stroke="#FFFFFF" stroke-width="4"/>
+          </g>
+          <g>
+            <rect x="152" y="278" width="44" height="50" rx="5" fill="url(#window)" stroke="#FFFFFF" stroke-width="5"/>
+            <line x1="174" y1="281" x2="174" y2="325" stroke="#FFFFFF" stroke-width="4"/>
+            <line x1="155" y1="303" x2="193" y2="303" stroke="#FFFFFF" stroke-width="4"/>
+            <rect x="218" y="278" width="44" height="50" rx="5" fill="url(#window)" stroke="#FFFFFF" stroke-width="5"/>
+            <line x1="240" y1="281" x2="240" y2="325" stroke="#FFFFFF" stroke-width="4"/>
+            <line x1="221" y1="303" x2="259" y2="303" stroke="#FFFFFF" stroke-width="4"/>
+            <rect x="338" y="278" width="44" height="50" rx="5" fill="url(#window)" stroke="#FFFFFF" stroke-width="5"/>
+            <line x1="360" y1="281" x2="360" y2="325" stroke="#FFFFFF" stroke-width="4"/>
+            <line x1="341" y1="303" x2="379" y2="303" stroke="#FFFFFF" stroke-width="4"/>
+            <rect x="404" y="278" width="44" height="50" rx="5" fill="url(#window)" stroke="#FFFFFF" stroke-width="5"/>
+            <line x1="426" y1="281" x2="426" y2="325" stroke="#FFFFFF" stroke-width="4"/>
+            <line x1="407" y1="303" x2="445" y2="303" stroke="#FFFFFF" stroke-width="4"/>
+          </g>
+
+          <path d="M274 360 L274 296 Q300 272 326 296 L326 360 Z" fill="#B76A3C" stroke="#8E4E28" stroke-width="4"/>
+          <circle cx="300" cy="300" r="14" fill="url(#window)" stroke="#FFF3DF" stroke-width="4"/>
+          <circle cx="316" cy="328" r="4" fill="#FFD45C"/>
+          <rect x="256" y="358" width="88" height="9" rx="4" fill="#E8D2B0" stroke="#D4B78E" stroke-width="2"/>
+          <rect x="246" y="366" width="108" height="9" rx="4" fill="#E8D2B0" stroke="#D4B78E" stroke-width="2"/>
+        </g>
+
+        <path d="M262 438 Q280 396 288 364 L312 364 Q320 396 338 438 Z" fill="#F6E4C6" opacity="0.9"/>
+
+        <g text-anchor="middle" dominant-baseline="central">
+          <g>
+            <circle cx="108" cy="394" r="40" fill="#3E7BFA"/>
+            <circle cx="108" cy="394" r="34" fill="#FFFFFF"/>
+            <text x="108" y="395" font-size="40">🎒</text>
+          </g>
+          <g>
+            <circle cx="300" cy="396" r="42" fill="#F2843B"/>
+            <circle cx="300" cy="396" r="36" fill="#FFFFFF"/>
+            <text x="300" y="397" font-size="42">🧑‍🏫</text>
+          </g>
+          <g>
+            <circle cx="492" cy="394" r="40" fill="#8B6CF6"/>
+            <circle cx="492" cy="394" r="34" fill="#FFFFFF"/>
+            <text x="492" y="395" font-size="40">🧑‍💼</text>
+          </g>
+        </g>
+
+        <g font-size="26" text-anchor="middle">
+          <text x="172" y="62">✏️</text>
+          <text x="420" y="130">📚</text>
+        </g>
+      </g>
+      <rect x="1.5" y="1.5" width="597" height="437" rx="35" fill="none" stroke="#FFFFFF" stroke-width="4" opacity="0.95"/>
+    </g>
+  </g>
+</svg>

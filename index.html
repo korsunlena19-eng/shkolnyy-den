@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF6E6">
+  <meta name="description" content="Школьный день — интерактивная игра: проживи один день в школе учеником, учителем или директором. Выбирай решения, проходи мини-игры, получай звёзды и достижения. Играется в браузере на компьютере и телефоне.">
+  <meta property="og:title" content="Школьный день — проживи один день в школе">
+  <meta property="og:description" content="Ученик, учитель или директор — выбери роль и проживи школьный день. Мини-игры, достижения и три показателя, от которых зависит оценка дня.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://korsunlena19-eng.github.io/shkolnyy-den/">
+  <meta property="og:image" content="https://korsunlena19-eng.github.io/shkolnyy-den/assets/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Школьный день — проживи день в школе: ученик, учитель или директор</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%AB%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="bg-deco" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+  </div>
+
+  <div id="app">
+    <!-- ===== МЕНЮ ===== -->
+    <main id="screen-menu" class="screen is-active" aria-labelledby="menu-title">
+      <header class="menu-top">
+        <span class="menu-logo"><span aria-hidden="true">🏫</span> Школьный день</span>
+        <button class="icon-btn js-sound" type="button" aria-label="Выключить звук" title="Звук">🔊</button>
+      </header>
+
+      <section class="hero">
+        <div class="hero-copy">
+          <span class="kicker">✨ один день из жизни школы</span>
+          <h1 id="menu-title">Школьный <span class="hl">день</span></h1>
+          <p class="lead">Проживи день в школе за ученика, учителя или директора. Выбирай, как поступить, проходи мини-игры — и узнай, каким получится твой день.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-big" href="#roles">Выбрать роль <span aria-hidden="true">↓</span></a>
+            <button class="btn btn-ghost btn-big" id="btn-howto" type="button">Как играть</button>
+          </div>
+          <ul class="hero-facts" aria-label="Что есть в игре">
+            <li><span aria-hidden="true">🎭</span> 3 роли</li>
+            <li><span aria-hidden="true">📅</span> 9 событий за день</li>
+            <li><span aria-hidden="true">🎮</span> мини-игры</li>
+            <li><span aria-hidden="true">🏆</span> достижения</li>
+          </ul>
+        </div>
+        <div class="hero-art">
+          <img src="assets/hero.svg" width="600" height="440" alt="Школьный двор: здание школы с часами, солнце и три героя — ученик, учитель и директор">
+        </div>
+      </section>
+
+      <section class="roles-section" id="roles" aria-labelledby="roles-title">
+        <div class="section-head">
+          <h2 id="roles-title">Кем будешь сегодня?</h2>
+          <p>У каждой роли свой распорядок дня и три показателя. В конце дня — звёзды, достижения и рекорд.</p>
+        </div>
+        <div class="role-cards" id="role-cards"></div>
+      </section>
+
+      <section class="steps" aria-labelledby="steps-title">
+        <h2 id="steps-title" class="steps-title">Как проходит день</h2>
+        <div class="steps-grid">
+          <div class="step">
+            <span class="step-emoji" aria-hidden="true">🤔</span>
+            <h3>Выбирай</h3>
+            <p>В каждом событии — три варианта. Решения меняют настроение, оценки, порядок, бюджет и другие показатели.</p>
+          </div>
+          <div class="step">
+            <span class="step-emoji" aria-hidden="true">🎮</span>
+            <h3>Играй</h3>
+            <p>Проходи блиц, бросай мяч в зелёную зону и наводи порядок: мини-игры приносят дополнительные баллы.</p>
+          </div>
+          <div class="step">
+            <span class="step-emoji" aria-hidden="true">⭐</span>
+            <h3>Собирай звёзды</h3>
+            <p>В конце дня получишь от одной до пяти звёзд, достижения и сохранишь свой лучший результат.</p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="menu-foot">
+        <span>Школьный день · браузерная игра без установки</span>
+        <span>Играй на компьютере и телефоне</span>
+      </footer>
+    </main>
+
+    <!-- ===== ИГРА ===== -->
+    <main id="screen-game" class="screen" aria-labelledby="stage-title">
+      <header class="game-top">
+        <button class="icon-btn" id="btn-exit" type="button" aria-label="Выйти в меню" title="Выйти в меню">←</button>
+        <div class="role-chip" id="role-chip"></div>
+        <div class="top-spacer"></div>
+        <button class="icon-btn js-sound" type="button" aria-label="Выключить звук" title="Звук">🔊</button>
+      </header>
+
+      <nav class="timeline" id="timeline" aria-label="Расписание дня"></nav>
+
+      <section class="stats" id="stats" aria-label="Показатели"></section>
+
+      <section class="stage" id="stage" aria-label="Событие дня">
+        <div class="scene" id="scene">
+          <div class="scene-meta">
+            <span class="scene-pill" id="scene-place"></span>
+            <span class="scene-pill soft" id="scene-time"></span>
+          </div>
+          <div class="scene-art" id="scene-art" aria-hidden="true"></div>
+        </div>
+        <div class="event-card" id="event-card"></div>
+      </section>
+    </main>
+
+    <!-- ===== ИТОГИ ДНЯ ===== -->
+    <main id="screen-end" class="screen" aria-label="Итоги дня"></main>
+  </div>
+
+  <!-- ===== МИНИ-ИГРА ===== -->
+  <div class="overlay" id="mg-overlay" hidden>
+    <div class="mg-panel" role="dialog" aria-modal="true" aria-labelledby="mg-title">
+      <header class="mg-head">
+        <div class="mg-head-text">
+          <div class="mg-kicker" id="mg-kicker">мини-игра</div>
+          <h2 id="mg-title"></h2>
+          <p id="mg-objective"></p>
+        </div>
+        <div class="mg-timer" id="mg-timer" aria-hidden="true"><span id="mg-timer-num">20</span><small id="mg-timer-label">сек</small></div>
+      </header>
+      <div class="mg-progress" id="mg-progress" aria-hidden="true"><div id="mg-progress-fill"></div></div>
+      <div class="mg-body" id="mg-body"></div>
+      <div class="mg-result" id="mg-result" hidden></div>
+    </div>
+  </div>
+
+  <!-- ===== МОДАЛЬНОЕ ОКНО ===== -->
+  <div class="overlay" id="modal" hidden>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h2 id="modal-title"></h2>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-actions" id="modal-actions"></div>
+    </div>
+  </div>
+
+  <script src="js/questions.js"></script>
+  <script src="js/role-student.js"></script>
+  <script src="js/role-teacher.js"></script>
+  <script src="js/role-principal.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
