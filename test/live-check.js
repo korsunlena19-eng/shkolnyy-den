@@ -5,7 +5,7 @@
   const hubRes = await fetch(hubUrl, { cache: 'no-store' });
   const hub = await hubRes.text();
   const cards = (hub.match(/<article class="card">/g) || []).length;
-  console.log('hub:', hubRes.status, '| карточек:', cards, '| карточка новой игры:', hub.includes('korsunlena19-eng.github.io/shkolnyy-den/'));
+  console.log('hub:', hubRes.status, '| карточек:', cards, '| карточка новой игры:', hub.includes('korsunlena19-eng.github.io/shkolnyy-den/'), '| текст про класс и типаж:', hub.includes('Выбери класс и типаж'));
 
   const img = await fetch('https://korsunlena19-eng.github.io/assets/shkolnyy-den.png', { method: 'HEAD', cache: 'no-store' });
   console.log('обложка в хабе:', img.status, img.headers.get('content-type'));

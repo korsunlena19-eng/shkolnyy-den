@@ -1,4 +1,4 @@
-﻿/* Проверка опубликованных страниц в браузере: хаб и игра на GitHub Pages */
+/* Проверка опубликованных страниц в браузере: хаб и игра на GitHub Pages */
 const path = require('path');
 const { launchChrome, sleep } = require('./cdp');
 
@@ -18,8 +18,17 @@ const { launchChrome, sleep } = require('./cdp');
     console.log('live game cards:', await cdp.eval("Array.from(document.querySelectorAll('.role-card .role-name')).map(e => e.textContent).join(', ')"));
     console.log('live hero loaded:', await cdp.eval("(() => { const i = document.querySelector('.hero-art img'); return i.complete && i.naturalWidth > 0; })()"));
     await cdp.eval("document.querySelector('.btn-role[data-role=\"teacher\"]').click()");
+    await cdp.waitFor("!!document.querySelector('#screen-setup.is-active')", 5000);
+    await sleep(300);
+    console.log('live setup:', await cdp.eval("document.querySelector('#setup-title').textContent + ' | классов: ' + document.querySelectorAll('.grade-btn').length + ' | типажей: ' + document.querySelectorAll('.arch-card').length"));
+    console.log('live setup summary:', await cdp.eval("document.querySelector('#setup-summary').textContent.replace(/\\s+/g, ' ').trim()"));
+    await cdp.eval("document.querySelector('.grade-btn[data-grade=\"10\"]').click()");
+    await sleep(150);
+    console.log('live setup note (10 класс):', await cdp.eval("document.querySelector('#grade-note').textContent"));
+    await cdp.eval("document.querySelector('#btn-setup-start').click()");
     await cdp.waitFor("!!document.querySelector('#screen-game.is-active')", 5000);
     await sleep(300);
+    console.log('live role chip:', await cdp.eval("document.querySelector('#role-chip').textContent.replace(/\\s+/g, ' ').trim()"));
     await cdp.eval("document.querySelectorAll('#event-card .option')[0].click()");
     await cdp.waitFor("!!document.querySelector('#btn-next')", 5000);
     console.log('live stage flow ok: reply is shown');
